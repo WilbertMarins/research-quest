@@ -55,3 +55,34 @@ def test_executor_persists_result_and_terminal_state() -> None:
 
         session.close()
         transaction.rollback()
+
+
+@pytest.mark.integration
+def test_executor_ignores_duplicate_delivery_after_completion() -> None:
+    engine = create_database_engine()
+
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        session = Session(bind=connection, join_transaction_mode="create_savepoint")
+        task = TaskRecord(question="Pergunta sem documentos?")
+        session.add(task)
+        session.commit()
+        executor = AgentTaskExecutor(
+            session=session,
+            retriever=EmptyRetriever(),
+            generator=UnusedGenerator(),
+        )
+
+        first_result = executor.execute(task.id, trace_id="first-delivery")
+        duplicate_result = executor.execute(task.id, trace_id="duplicate-delivery")
+        session.refresh(task)
+
+        assert first_result is not None
+        assert duplicate_result is None
+        assert task.status is TaskStatus.COMPLETED
+        assert task.attempt_count == 1
+        assert task.trace_id == "first-delivery"
+        assert task.result == first_result.model_dump(mode="json")
+
+        session.close()
+        transaction.rollback()

@@ -41,7 +41,7 @@ class RetryDecision:
 
 
 class AgentExecutor(Protocol):
-    def execute(self, task_id: UUID, *, trace_id: str) -> AgentResult: ...
+    def execute(self, task_id: UUID, *, trace_id: str) -> AgentResult | None: ...
 
 
 def create_celery_app(settings: Settings | None = None) -> Celery:
@@ -93,7 +93,7 @@ def run_agent_task(
     trace_id: str,
     session_factory: Callable[[], Session] = SessionLocal,
     executor_factory: Callable[[Session], AgentExecutor] = build_agent_executor,
-) -> AgentResult:
+) -> AgentResult | None:
     with session_factory() as session:
         return executor_factory(session).execute(task_id, trace_id=trace_id)
 
@@ -197,4 +197,10 @@ def execute_research_task(self: object, task_id: str) -> dict[str, object]:
         raise TaskExecutionFailedError(
             "The research task could not be completed."
         ) from None
+    if result is None:
+        return {
+            "status": "ignored",
+            "reason": "task_already_claimed",
+            "task_id": str(parsed_task_id),
+        }
     return result.model_dump(mode="json")

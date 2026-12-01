@@ -25,9 +25,12 @@ class AgentTaskExecutor:
         self._top_k = top_k
         self._min_score = min_score
 
-    def execute(self, task_id: UUID, *, trace_id: str) -> AgentResult:
+    def execute(self, task_id: UUID, *, trace_id: str) -> AgentResult | None:
         repository = TaskRepository(self._session)
-        task = repository.start(task_id, trace_id=trace_id)
+        task = repository.claim(task_id, trace_id=trace_id)
+        if task is None:
+            self._session.commit()
+            return None
         run_input = AgentRunInput(
             task_id=task.id,
             question=task.question,

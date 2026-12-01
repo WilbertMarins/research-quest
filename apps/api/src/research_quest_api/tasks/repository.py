@@ -59,15 +59,21 @@ class TaskRepository:
     def get(self, task_id: UUID) -> TaskRecord | None:
         return self._session.get(TaskRecord, task_id)
 
+    def claim(self, task_id: UUID, *, trace_id: str) -> TaskRecord | None:
+        if not trace_id or len(trace_id) > 64:
+            raise ValueError("trace_id must contain between 1 and 64 characters")
+        record = self._get_for_update(task_id)
+        if record.status not in {TaskStatus.QUEUED, TaskStatus.RETRYING}:
+            return None
+        self._start_record(record, trace_id=trace_id)
+        self._session.flush()
+        return record
+
     def start(self, task_id: UUID, *, trace_id: str) -> TaskRecord:
         if not trace_id or len(trace_id) > 64:
             raise ValueError("trace_id must contain between 1 and 64 characters")
         record = self._get_for_update(task_id)
-        self._transition(record, TaskStatus.RUNNING)
-        record.attempt_count += 1
-        record.trace_id = trace_id
-        record.error_code = None
-        record.error_message = None
+        self._start_record(record, trace_id=trace_id)
         self._session.flush()
         return record
 
@@ -168,6 +174,14 @@ class TaskRepository:
             raise ValueError("error_message must contain between 1 and 500 characters")
         record.error_code = error_code
         record.error_message = error_message
+
+    @classmethod
+    def _start_record(cls, record: TaskRecord, *, trace_id: str) -> None:
+        cls._transition(record, TaskStatus.RUNNING)
+        record.attempt_count += 1
+        record.trace_id = trace_id
+        record.error_code = None
+        record.error_message = None
 
     @staticmethod
     def _transition(record: TaskRecord, target: TaskStatus) -> None:

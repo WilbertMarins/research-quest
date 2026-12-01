@@ -88,3 +88,26 @@ def test_task_repository_persists_retry_and_failure_states() -> None:
 
         session.close()
         transaction.rollback()
+
+
+@pytest.mark.integration
+def test_task_repository_claims_a_task_only_once() -> None:
+    engine = create_database_engine()
+
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        session = Session(bind=connection)
+        repository = TaskRepository(session)
+        task = repository.create(question="Run only once", document_ids=None)
+
+        first_claim = repository.claim(task.id, trace_id="first-delivery")
+        duplicate_claim = repository.claim(task.id, trace_id="duplicate-delivery")
+
+        assert first_claim is task
+        assert duplicate_claim is None
+        assert task.status is TaskStatus.RUNNING
+        assert task.attempt_count == 1
+        assert task.trace_id == "first-delivery"
+
+        session.close()
+        transaction.rollback()
