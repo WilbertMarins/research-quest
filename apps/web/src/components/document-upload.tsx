@@ -13,9 +13,16 @@ function isSupportedFile(file: File): boolean {
   return supportedExtensions.some((extension) => filename.endsWith(extension));
 }
 
-export default function DocumentUpload() {
+interface DocumentUploadProps {
+  documents: DocumentResponse[];
+  onUploaded: (document: DocumentResponse) => void;
+}
+
+export default function DocumentUpload({
+  documents,
+  onUploaded,
+}: DocumentUploadProps) {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [documents, setDocuments] = useState<DocumentResponse[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -35,10 +42,7 @@ export default function DocumentUpload() {
     setErrorMessage(null);
     try {
       const uploaded = await uploadDocument(selectedFile);
-      setDocuments((current) => [
-        uploaded,
-        ...current.filter((document) => document.id !== uploaded.id),
-      ]);
+      onUploaded(uploaded);
       setSelectedFile(null);
       form.reset();
     } catch (error) {

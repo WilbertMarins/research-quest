@@ -26,7 +26,8 @@ describe("DocumentUpload", () => {
       created: true,
       created_at: "2026-12-01T12:00:00Z",
     });
-    render(<DocumentUpload />);
+    const onUploaded = vi.fn();
+    render(<DocumentUpload documents={[]} onUploaded={onUploaded} />);
     const file = new File(["# Notes"], "notes.md", { type: "text/markdown" });
 
     fireEvent.change(screen.getByLabelText("Documento"), {
@@ -35,12 +36,13 @@ describe("DocumentUpload", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enviar documento" }));
 
     await waitFor(() => expect(uploadDocument).toHaveBeenCalledWith(file));
-    expect(await screen.findByText("notes.md")).toBeVisible();
-    expect(screen.getByText(/2 chunks/)).toBeVisible();
+    expect(onUploaded).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "document-id", filename: "notes.md" }),
+    );
   });
 
   it("rejeita extensão não suportada antes de chamar a API", () => {
-    render(<DocumentUpload />);
+    render(<DocumentUpload documents={[]} onUploaded={vi.fn()} />);
     const file = new File(["data"], "report.pdf", {
       type: "application/pdf",
     });

@@ -1,4 +1,4 @@
-import DocumentUpload from "../components/document-upload";
+import ResearchWorkspace from "../components/research-workspace";
 
 const steps = [
   "Envie documentos TXT ou Markdown",
@@ -19,7 +19,7 @@ export default function HomePage() {
         </p>
       </section>
 
-      <DocumentUpload />
+      <ResearchWorkspace />
 
       <section className="workflow" aria-labelledby="workflow-title">
         <div>
