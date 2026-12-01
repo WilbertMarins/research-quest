@@ -32,7 +32,14 @@ router = APIRouter(prefix="/api/tasks", tags=["tasks"])
     responses={
         422: {
             "description": "Question or document selection is invalid.",
-        }
+            "model": TaskApiErrorResponse,
+        },
+        503: {
+            "description": (
+                "The task was persisted, but the broker did not accept its message."
+            ),
+            "model": TaskApiErrorResponse,
+        },
     },
 )
 def create_task(

@@ -14,7 +14,7 @@ Construir uma aplicação em que uma pessoa envia documentos e perguntas, um age
 
 ## Estado atual
 
-A fundação, a ingestão vertical e o gerenciamento de tarefas estão implementados: a API recebe TXT/MD, persiste embeddings locais e cria, consulta e lista tarefas com uma fotografia dos documentos selecionados. Busca, agente e interface integrada ainda serão implementados.
+A fundação, a ingestão, a busca vetorial, o agente e a execução assíncrona estão implementados. A API recebe TXT/MD, persiste embeddings locais, cria tarefas com uma fotografia dos documentos selecionados e publica sua execução no RabbitMQ. A interface integrada ainda será implementada.
 
 ## Stack do MVP
 
@@ -157,7 +157,15 @@ curl -X POST http://localhost:8000/api/tasks \
   -d '{"question":"Quais são os principais pontos?","document_ids":[]}'
 ```
 
-Quando `document_ids` for omitido ou estiver vazio, a API seleciona todos os documentos concluídos disponíveis naquele instante. Essa seleção é persistida na tarefa e não muda com uploads posteriores. A criação retorna HTTP `201` e estado `queued`; a execução do agente será conectada em uma etapa posterior.
+Quando `document_ids` for omitido ou estiver vazio, a API seleciona todos os documentos concluídos disponíveis naquele instante. Essa seleção é persistida na tarefa e não muda com uploads posteriores. A criação retorna HTTP `201` e estado `queued`, publica somente o identificador da tarefa no RabbitMQ e não aguarda a execução do agente.
+
+### Consistência da publicação
+
+No MVP, a API confirma a transação no PostgreSQL antes de publicar a mensagem. Se o RabbitMQ não aceitar a publicação, a resposta será `503 task_queue_unavailable`, mas a tarefa continuará persistida em `queued` para diagnóstico e reconciliação operacional.
+
+Essa estratégia evita perder o registro da solicitação, mas ainda possui uma janela entre o commit e a publicação. O MVP não recupera automaticamente tarefas presas nessa janela. Uma implantação de produção deve usar transactional outbox ou mecanismo equivalente para republicação confiável.
+
+O worker adquire a tarefa com bloqueio de linha. Somente tarefas `queued` ou `retrying` podem iniciar uma execução; entregas duplicadas para tarefas já em processamento ou em estado terminal são ignoradas sem incrementar tentativas ou sobrescrever resultados.
 
 Consulte uma tarefa ou liste as mais recentes:
 
