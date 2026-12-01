@@ -107,6 +107,8 @@ Os comandos `make up` e `make start` incluem PostgreSQL, RabbitMQ, API, worker C
 
 O worker repete somente falhas transitórias conhecidas do provedor Groq: conexão, timeout, limite de requisições e erros internos. A política usa no máximo três tentativas por tarefa, backoff exponencial com jitter e respeita `Retry-After` numérico quando fornecido. Erros permanentes falham imediatamente com uma mensagem pública sanitizada.
 
+Falhas permanentes e mensagens que esgotam as tentativas são rejeitadas sem requeue e encaminhadas para `research_quest.tasks.dead_letter`. O worker não consome essa fila. Para inspecionar o diagnóstico, abra o painel do RabbitMQ em `http://localhost:15672`, acesse **Queues and Streams** e selecione a fila de dead-letter. O estado `failed`, o código seguro e a mensagem pública persistidos no PostgreSQL continuam sendo a fonte de verdade para a aplicação.
+
 ## Desenvolvimento sem containers de aplicação
 
 Mantenha o PostgreSQL disponível e inicie a API na raiz:

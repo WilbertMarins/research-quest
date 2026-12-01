@@ -76,6 +76,7 @@ services:
       - research_quest_api.worker:celery_app
       - worker
       - --loglevel=INFO
+      - --queues=research_quest.tasks
     environment:
       APP_ENV: development
       CELERY_BROKER_URL: >-

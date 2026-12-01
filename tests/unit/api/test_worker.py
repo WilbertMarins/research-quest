@@ -1,6 +1,8 @@
 from uuid import UUID, uuid4
 
 import httpx
+import pytest
+from celery.exceptions import Reject
 from groq import APIConnectionError, RateLimitError
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -13,10 +15,14 @@ from research_quest_api.tasks import TaskStatus
 from research_quest_api.tasks.dispatch import EXECUTE_TASK_NAME
 from research_quest_api.tasks.repository import TaskRepository
 from research_quest_api.worker import (
+    DEAD_LETTER_EXCHANGE,
+    DEAD_LETTER_QUEUE,
+    TASK_QUEUE,
     TRANSIENT_PROVIDER_ERRORS,
     calculate_retry_delay,
     celery_app,
     create_celery_app,
+    execute_research_task,
     record_transient_failure,
     retry_after_seconds,
     run_agent_task,
@@ -50,6 +56,11 @@ def test_celery_app_uses_rabbitmq_and_safe_serializers() -> None:
     assert app.conf.result_backend is None
     assert app.conf.task_acks_late is True
     assert app.conf.worker_prefetch_multiplier == 1
+    queue = app.amqp.queues[TASK_QUEUE]
+    assert queue.queue_arguments == {
+        "x-dead-letter-exchange": DEAD_LETTER_EXCHANGE,
+        "x-dead-letter-routing-key": DEAD_LETTER_QUEUE,
+    }
 
 
 def test_worker_registers_research_task() -> None:
@@ -138,3 +149,10 @@ def test_transient_failure_stops_retrying_at_task_limit() -> None:
     assert persisted_task.status is TaskStatus.FAILED
     assert persisted_task.error_code == "retry_limit_exceeded"
     engine.dispose()
+
+
+def test_worker_rejects_invalid_message_to_dead_letter_queue() -> None:
+    with pytest.raises(Reject) as captured:
+        execute_research_task.run("not-a-uuid")
+
+    assert captured.value.requeue is False

@@ -6,7 +6,10 @@ from typing import Protocol
 from uuid import UUID, uuid4
 
 from celery import Celery
+from celery.exceptions import Reject
+from celery.signals import worker_init
 from groq import APIConnectionError, InternalServerError, RateLimitError
+from kombu import Exchange, Queue
 from sqlalchemy.orm import Session
 
 from research_quest_api.agent import AgentResult, AgentTaskExecutor
@@ -16,17 +19,16 @@ from research_quest_api.embeddings.dependencies import get_embedding_provider
 from research_quest_api.retrieval import VectorSearch
 from research_quest_api.settings import Settings, get_settings
 from research_quest_api.tasks.dispatch import EXECUTE_TASK_NAME
-from research_quest_api.tasks.repository import TaskRepository
+from research_quest_api.tasks.repository import TaskNotFoundError, TaskRepository
 
 TRANSIENT_PROVIDER_ERRORS = (
     APIConnectionError,
     InternalServerError,
     RateLimitError,
 )
-
-
-class TaskExecutionFailedError(RuntimeError):
-    pass
+TASK_QUEUE = "research_quest.tasks"
+DEAD_LETTER_EXCHANGE = "research_quest.dead_letter"
+DEAD_LETTER_QUEUE = "research_quest.tasks.dead_letter"
 
 
 class TransientProviderError(RuntimeError):
@@ -56,7 +58,21 @@ def create_celery_app(settings: Settings | None = None) -> Celery:
         enable_utc=True,
         result_backend=None,
         task_acks_late=True,
-        task_default_queue="research_quest.tasks",
+        task_default_exchange=TASK_QUEUE,
+        task_default_exchange_type="direct",
+        task_default_queue=TASK_QUEUE,
+        task_default_routing_key=TASK_QUEUE,
+        task_queues=(
+            Queue(
+                TASK_QUEUE,
+                exchange=Exchange(TASK_QUEUE, type="direct"),
+                routing_key=TASK_QUEUE,
+                queue_arguments={
+                    "x-dead-letter-exchange": DEAD_LETTER_EXCHANGE,
+                    "x-dead-letter-routing-key": DEAD_LETTER_QUEUE,
+                },
+            ),
+        ),
         task_reject_on_worker_lost=True,
         task_serializer="json",
         timezone="UTC",
@@ -66,6 +82,24 @@ def create_celery_app(settings: Settings | None = None) -> Celery:
 
 
 celery_app = create_celery_app()
+
+
+def declare_dead_letter_topology(app: Celery = celery_app) -> None:
+    exchange = Exchange(DEAD_LETTER_EXCHANGE, type="direct", durable=True)
+    queue = Queue(
+        DEAD_LETTER_QUEUE,
+        exchange=exchange,
+        routing_key=DEAD_LETTER_QUEUE,
+        durable=True,
+    )
+    with app.connection_for_write() as connection:
+        queue(connection.default_channel).declare()
+
+
+@worker_init.connect
+def configure_worker_topology(sender: object | None = None, **kwargs: object) -> None:
+    app = getattr(sender, "app", celery_app)
+    declare_dead_letter_topology(app)
 
 
 def build_agent_executor(
@@ -171,9 +205,14 @@ def calculate_retry_delay(
 def execute_research_task(self: object, task_id: str) -> dict[str, object]:
     request = getattr(self, "request")
     trace_id = str(getattr(request, "id", None) or uuid4())
-    parsed_task_id = UUID(task_id)
+    try:
+        parsed_task_id = UUID(task_id)
+    except ValueError:
+        raise Reject("invalid task identifier", requeue=False) from None
     try:
         result = run_agent_task(parsed_task_id, trace_id=trace_id)
+    except TaskNotFoundError:
+        raise Reject("task not found", requeue=False) from None
     except TRANSIENT_PROVIDER_ERRORS as error:
         decision = record_transient_failure(parsed_task_id)
         if decision.should_retry:
@@ -189,14 +228,10 @@ def execute_research_task(self: object, task_id: str) -> dict[str, object]:
                 countdown=countdown,
                 max_retries=decision.max_attempts - 1,
             )
-        raise TaskExecutionFailedError(
-            "The research task exhausted its retry limit."
-        ) from None
+        raise Reject("retry limit exceeded", requeue=False) from None
     except Exception:
         record_task_failure(parsed_task_id)
-        raise TaskExecutionFailedError(
-            "The research task could not be completed."
-        ) from None
+        raise Reject("permanent task failure", requeue=False) from None
     if result is None:
         return {
             "status": "ignored",
