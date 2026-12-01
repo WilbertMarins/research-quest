@@ -5,6 +5,7 @@ from fastapi import (
     Depends,
     File,
     HTTPException,
+    Query,
     Response,
     UploadFile,
     status,
@@ -17,7 +18,11 @@ from research_quest_api.documents.indexing import (
     DocumentIndexer,
     DocumentIndexingError,
 )
-from research_quest_api.documents.schemas import ApiErrorResponse, DocumentResponse
+from research_quest_api.documents.schemas import (
+    ApiErrorResponse,
+    DocumentListResponse,
+    DocumentResponse,
+)
 from research_quest_api.documents.storage import DocumentStorage
 from research_quest_api.documents.validation import (
     DocumentValidationError,
@@ -35,6 +40,52 @@ VALIDATION_STATUS_CODES = {
     "unsupported_extension": status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
     "unsupported_media_type": status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
 }
+
+
+@router.get(
+    "",
+    response_model=DocumentListResponse,
+    summary="List recent documents",
+    description="Lists stored documents from newest to oldest without their content.",
+)
+def list_documents(
+    session: Annotated[Session, Depends(get_session)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> DocumentListResponse:
+    chunk_count = (
+        select(func.count())
+        .select_from(DocumentChunk)
+        .where(DocumentChunk.document_id == Document.id)
+        .correlate(Document)
+        .scalar_subquery()
+    )
+    records = session.execute(
+        select(Document, chunk_count.label("chunk_count"))
+        .order_by(Document.created_at.desc(), Document.id.desc())
+        .limit(limit + 1)
+        .offset(offset)
+    ).all()
+
+    return DocumentListResponse(
+        items=tuple(
+            DocumentResponse(
+                id=document.id,
+                filename=document.filename,
+                mime_type=document.mime_type,
+                size_bytes=document.size_bytes,
+                status=document.status,
+                error_code=document.error_code,
+                chunk_count=count,
+                created=False,
+                created_at=document.created_at,
+            )
+            for document, count in records[:limit]
+        ),
+        limit=limit,
+        offset=offset,
+        has_more=len(records) > limit,
+    )
 
 
 @router.post(

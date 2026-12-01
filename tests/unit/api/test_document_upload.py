@@ -105,3 +105,33 @@ def test_upload_document_rejects_unsupported_format() -> None:
 
     assert response.status_code == 415
     assert response.json()["detail"]["code"] == "unsupported_extension"
+
+
+def test_list_documents_returns_metadata_without_content() -> None:
+    session, engine = create_test_session()
+
+    def override_session() -> Iterator[Session]:
+        yield session
+
+    app.dependency_overrides[get_session] = override_session
+    app.dependency_overrides[get_embedding_provider] = lambda: (
+        DeterministicEmbeddingProvider(dimension=384)
+    )
+
+    try:
+        client = TestClient(app)
+        uploaded = client.post(
+            "/api/documents",
+            files={"file": ("notes.txt", "indexed content", "text/plain")},
+        )
+        response = client.get("/api/documents?limit=10&offset=0")
+    finally:
+        app.dependency_overrides.clear()
+        session.close()
+        engine.dispose()
+
+    assert uploaded.status_code == 201
+    assert response.status_code == 200
+    assert response.json()["items"][0]["filename"] == "notes.txt"
+    assert response.json()["items"][0]["chunk_count"] > 0
+    assert "content" not in response.json()["items"][0]

@@ -94,7 +94,7 @@ export default function DocumentUpload({
                 <strong>{document.filename}</strong>
                 <span>
                   {document.chunk_count} chunks ·{" "}
-                  {document.created ? "indexado" : "já existente"}
+                  {document.created ? "indexado agora" : "disponível"}
                 </span>
               </li>
             ))}

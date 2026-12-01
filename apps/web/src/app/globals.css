@@ -85,6 +85,14 @@ h1 {
   gap: 1.5rem;
 }
 
+.workspace-error {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  color: #ffaaa5;
+  border: 1px solid currentcolor;
+  border-radius: 0.75rem;
+}
+
 .task-panel {
   margin-top: 0;
 }

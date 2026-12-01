@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiClientError, createTask, uploadDocument } from "./api";
+import {
+  ApiClientError,
+  createTask,
+  listDocuments,
+  uploadDocument,
+} from "./api";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -52,6 +57,23 @@ describe("API client", () => {
         "invalid_document_selection",
         422,
       ),
+    );
+  });
+
+  it("lista documentos com paginação explícita", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({ items: [], limit: 100, offset: 0, has_more: false }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await listDocuments();
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8000/api/documents?limit=100&offset=0",
+      undefined,
     );
   });
 });

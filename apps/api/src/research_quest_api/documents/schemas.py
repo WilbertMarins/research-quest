@@ -20,6 +20,13 @@ class DocumentResponse(BaseModel):
     created_at: datetime
 
 
+class DocumentListResponse(BaseModel):
+    items: tuple[DocumentResponse, ...]
+    limit: int
+    offset: int
+    has_more: bool
+
+
 class ApiErrorDetail(BaseModel):
     code: str
     message: str

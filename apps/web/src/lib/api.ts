@@ -12,6 +12,13 @@ export interface DocumentResponse {
   created_at: string;
 }
 
+export interface DocumentListResponse {
+  items: DocumentResponse[];
+  limit: number;
+  offset: number;
+  has_more: boolean;
+}
+
 export type TaskStatus =
   | "queued"
   | "running"
@@ -102,6 +109,17 @@ export function uploadDocument(file: File): Promise<DocumentResponse> {
     method: "POST",
     body,
   });
+}
+
+export function listDocuments(
+  limit = 100,
+  offset = 0,
+): Promise<DocumentListResponse> {
+  const query = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+  });
+  return apiRequest<DocumentListResponse>(`/api/documents?${query}`);
 }
 
 export function createTask(
