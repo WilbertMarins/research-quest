@@ -6,6 +6,7 @@ import { ApiClientError, listDocuments } from "../lib/api";
 import type { DocumentResponse, TaskResponse } from "../lib/api";
 import DocumentUpload from "./document-upload";
 import ResearchTaskForm from "./research-task-form";
+import TaskHistory from "./task-history";
 import TaskProgress from "./task-progress";
 
 export default function ResearchWorkspace() {
@@ -55,6 +56,7 @@ export default function ResearchWorkspace() {
       ) : null}
       <DocumentUpload documents={documents} onUploaded={handleUploaded} />
       <ResearchTaskForm documents={documents} onCreated={setTask} />
+      <TaskHistory currentTask={task} onSelect={setTask} />
       {task ? <TaskProgress task={task} onUpdated={setTask} /> : null}
     </div>
   );

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { ApiClientError, getTask } from "../lib/api";
 import type { TaskResponse, TaskStatus } from "../lib/api";
+import { taskStatusLabels } from "./task-status";
 
 const POLL_INTERVAL_MS = 1_500;
 const activeStatuses = new Set<TaskStatus>([
@@ -12,15 +13,6 @@ const activeStatuses = new Set<TaskStatus>([
   "waiting_for_tool",
   "retrying",
 ]);
-
-const statusLabels: Record<TaskStatus, string> = {
-  queued: "Na fila",
-  running: "Pesquisando",
-  waiting_for_tool: "Consultando fontes",
-  retrying: "Tentando novamente",
-  completed: "Concluída",
-  failed: "Falhou",
-};
 
 interface TaskProgressProps {
   task: TaskResponse;
@@ -72,7 +64,7 @@ export default function TaskProgress({ task, onUpdated }: TaskProgressProps) {
           <h2 id="task-progress-title">Sua pesquisa</h2>
         </div>
         <p className={`task-status task-status-${task.status}`} role="status">
-          {statusLabels[task.status]}
+          {taskStatusLabels[task.status]}
         </p>
       </div>
 

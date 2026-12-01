@@ -188,6 +188,77 @@ h1 {
   background: color-mix(in srgb, var(--surface) 92%, transparent);
 }
 
+.task-history {
+  display: grid;
+  grid-template-columns: minmax(14rem, 0.65fr) minmax(18rem, 1.35fr);
+  gap: 2rem;
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+
+.task-history ol {
+  gap: 0.65rem;
+}
+
+.task-history li {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+}
+
+.task-history button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.4rem 1rem;
+  width: 100%;
+  padding: 1rem;
+  color: var(--text);
+  text-align: left;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.task-history button[aria-current="true"] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.task-history button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.history-question {
+  overflow: hidden;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-status {
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.history-status-failed,
+.task-history [role="alert"] {
+  color: #ffaaa5;
+}
+
+.task-history time,
+.empty-history {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .task-progress-heading {
   display: flex;
   gap: 1rem;
@@ -325,6 +396,7 @@ li span {
 
 @media (max-width: 44rem) {
   .upload-panel,
+  .task-history,
   .workflow {
     grid-template-columns: 1fr;
   }
