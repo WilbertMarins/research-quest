@@ -110,7 +110,9 @@ def test_only_provider_transport_and_temporary_status_errors_are_retryable() -> 
     )
 
     assert isinstance(APIConnectionError(request=request), TRANSIENT_PROVIDER_ERRORS)
-    assert not isinstance(ValueError("invalid model response"), TRANSIENT_PROVIDER_ERRORS)
+    assert not isinstance(
+        ValueError("invalid model response"), TRANSIENT_PROVIDER_ERRORS
+    )
 
 
 def test_transient_failure_stops_retrying_at_task_limit() -> None:
