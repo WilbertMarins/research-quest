@@ -10,6 +10,7 @@ def test_settings_use_safe_mvp_defaults() -> None:
     assert settings.groq_model == "openai/gpt-oss-20b"
     assert settings.embedding_dimension == 384
     assert settings.chunk_overlap < settings.chunk_size
+    assert settings.cors_origins == ("http://localhost:3000",)
 
 
 def test_chunk_overlap_must_be_smaller_than_chunk_size() -> None:

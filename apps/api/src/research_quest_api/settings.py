@@ -19,6 +19,7 @@ class Settings(BaseSettings):
         "research_quest"
     )
     celery_broker_url: str = "amqp://research_quest:research_quest@localhost:5672//"
+    cors_origins: tuple[str, ...] = ("http://localhost:3000",)
 
     groq_api_key: SecretStr | None = None
     groq_model: str = "openai/gpt-oss-20b"

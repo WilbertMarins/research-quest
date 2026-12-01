@@ -31,3 +31,5 @@ As tarefas de pesquisa usam os seguintes contratos:
 Omitir `document_ids` ou enviar uma lista vazia seleciona todos os documentos concluídos no momento da criação. Exemplos e schemas completos ficam em `GET /docs`.
 
 O teste automatizado correspondente está em `tests/unit/api/test_health.py`, mas não é executado automaticamente neste fluxo.
+
+O navegador pode acessar a API somente pelas origens listadas em `CORS_ORIGINS`. O valor deve ser um array JSON, como `["http://localhost:3000"]`; não use `*` no ambiente de produção.

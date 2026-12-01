@@ -46,6 +46,7 @@ services:
       APP_ENV: development
       CELERY_BROKER_URL: >-
         amqp://${RABBITMQ_DEFAULT_USER:-research_quest}:${RABBITMQ_DEFAULT_PASS:-research_quest}@rabbitmq:5672//
+      CORS_ORIGINS: '["http://localhost:3000"]'
       DATABASE_URL: >-
         postgresql+psycopg://${POSTGRES_USER:-research_quest}:${POSTGRES_PASSWORD:-research_quest}@postgres:5432/${POSTGRES_DB:-research_quest}
     ports:
