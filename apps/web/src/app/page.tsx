@@ -1,3 +1,5 @@
+import DocumentUpload from "../components/document-upload";
+
 const steps = [
   "Envie documentos TXT ou Markdown",
   "Faça uma pergunta sobre o conteúdo",
@@ -16,6 +18,8 @@ export default function HomePage() {
           claras e o estado de cada pesquisa sempre visível.
         </p>
       </section>
+
+      <DocumentUpload />
 
       <section className="workflow" aria-labelledby="workflow-title">
         <div>

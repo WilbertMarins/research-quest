@@ -68,6 +68,92 @@ h1 {
   line-height: 1.6;
 }
 
+.upload-panel {
+  display: grid;
+  grid-template-columns: minmax(16rem, 0.8fr) minmax(18rem, 1.2fr);
+  gap: 2rem;
+  margin-top: clamp(4rem, 10vw, 7rem);
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+
+.panel-description {
+  max-width: 32rem;
+  margin: 1rem 0 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.upload-form {
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.upload-form label,
+.uploaded-documents h3 {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.upload-form input {
+  width: 100%;
+  padding: 0.85rem;
+  color: var(--muted);
+  border: 1px dashed var(--border);
+  border-radius: 0.65rem;
+  background: var(--background);
+}
+
+.upload-form button {
+  padding: 0.85rem 1rem;
+  color: var(--background);
+  font: inherit;
+  font-weight: 800;
+  border: 0;
+  border-radius: 0.65rem;
+  background: var(--accent);
+  cursor: pointer;
+}
+
+.upload-form button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.upload-form [role="alert"] {
+  margin: 0;
+  color: #ffaaa5;
+  line-height: 1.5;
+}
+
+.uploaded-documents {
+  grid-column: 1 / -1;
+}
+
+.uploaded-documents h3 {
+  margin: 0 0 0.75rem;
+}
+
+.uploaded-documents ul {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.uploaded-documents li {
+  justify-content: space-between;
+}
+
+.uploaded-documents li span {
+  color: var(--muted);
+  font-family: inherit;
+}
+
 .workflow {
   display: grid;
   grid-template-columns: minmax(12rem, 0.75fr) minmax(18rem, 1.25fr);
@@ -108,6 +194,7 @@ li span {
 }
 
 @media (max-width: 44rem) {
+  .upload-panel,
   .workflow {
     grid-template-columns: 1fr;
   }

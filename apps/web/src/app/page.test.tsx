@@ -12,5 +12,8 @@ describe("HomePage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Envie documentos TXT ou Markdown")).toBeVisible();
     expect(screen.getByText("Receba uma resposta com as fontes")).toBeVisible();
+    expect(
+      screen.getByRole("heading", { name: "Adicione suas fontes" }),
+    ).toBeVisible();
   });
 });
