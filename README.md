@@ -14,7 +14,9 @@ Construir uma aplicação em que uma pessoa envia documentos e perguntas, um age
 
 ## Estado atual
 
-A fundação, a ingestão, a busca vetorial, o agente e a execução assíncrona estão implementados. A API recebe TXT/MD, persiste embeddings locais, cria tarefas com uma fotografia dos documentos selecionados e publica sua execução no RabbitMQ. A interface integrada ainda será implementada.
+O fluxo vertical do MVP está implementado. A aplicação recebe TXT/MD, persiste embeddings locais, cria tarefas com uma fotografia dos documentos selecionados e executa pesquisas em background pelo Celery e RabbitMQ. A interface permite enviar documentos, selecionar fontes, fazer perguntas, acompanhar estados por polling, consultar respostas fundamentadas e reabrir o histórico.
+
+A cobertura automatizada unitária, de integração, frontend e do fluxo principal foi criada, mas permanece **não executada** conforme a política deste projeto. O MVP deve ser tratado como uma PoC funcional ainda pendente de validação manual completa.
 
 ## Stack do MVP
 
@@ -23,7 +25,7 @@ A fundação, a ingestão, a busca vetorial, o agente e a execução assíncrona
 - LangGraph para o fluxo do agente
 - LangChain para integrações de LLM, embeddings e retrievers
 - PostgreSQL com pgvector para persistência e busca vetorial
-- Executor em background com contrato preparado para Celery + RabbitMQ
+- Celery + RabbitMQ para execução em background
 - Logs correlacionados; Langfuse é secundário
 - Next.js + TypeScript para interface
 - Docker Compose para ambiente local
@@ -108,6 +110,26 @@ Os comandos `make up` e `make start` incluem PostgreSQL, RabbitMQ, API, worker C
 O worker repete somente falhas transitórias conhecidas do provedor Groq: conexão, timeout, limite de requisições e erros internos. A política usa no máximo três tentativas por tarefa, backoff exponencial com jitter e respeita `Retry-After` numérico quando fornecido. Erros permanentes falham imediatamente com uma mensagem pública sanitizada.
 
 Falhas permanentes e mensagens que esgotam as tentativas são rejeitadas sem requeue e encaminhadas para `research_quest.tasks.dead_letter`. O worker não consome essa fila. Para inspecionar o diagnóstico, abra o painel do RabbitMQ em `http://localhost:15672`, acesse **Queues and Streams** e selecione a fila de dead-letter. O estado `failed`, o código seguro e a mensagem pública persistidos no PostgreSQL continuam sendo a fonte de verdade para a aplicação.
+
+## Demonstração do MVP
+
+Com o ambiente saudável, abra `http://localhost:3000` e percorra o fluxo:
+
+1. Envie `tests/e2e/fixtures/research-note.md` no painel **Adicione suas fontes**.
+2. Confirme que o documento aparece como disponível e permanece listado após recarregar a página.
+3. Selecione o documento e pergunte: `Como as respostas são fundamentadas?`
+4. Inicie a pesquisa e acompanhe os estados exibidos pela interface.
+5. Ao concluir, confira a resposta e o trecho listado em **Fontes**.
+6. Abra novamente a pesquisa pelo histórico para confirmar que o resultado foi persistido.
+
+Uma pergunta que não possa ser respondida pelos trechos recuperados deve produzir a indicação de evidência insuficiente, sem completar a resposta com conhecimento externo. Uma falha do provedor deve terminar em `failed` com mensagem pública, sem expor detalhes internos.
+
+Durante a demonstração, os serviços podem ser acompanhados em outro terminal:
+
+```bash
+make ps
+make logs
+```
 
 ## Desenvolvimento sem containers de aplicação
 
@@ -234,14 +256,17 @@ Os comandos equivalentes são `act pull_request --list --workflows .github/workf
 
 ## Testes — apenas referência
 
-Os testes são criados com cada incremento, mas não são executados automaticamente neste fluxo. Os comandos previstos são:
+Os testes são criados com cada incremento, mas não são executados automaticamente neste fluxo. Os comandos previstos para execução manual são:
 
 ```bash
-uv run pytest
-cd apps/web && npm test
+uv run pytest                                      # backend e fluxo principal
+uv run pytest tests/e2e/test_research_flow.py     # somente o fluxo vertical fake
+npm --prefix apps/web test                        # componentes e cliente web
 ```
 
-Até que haja uma execução manual registrada, o estado da suíte deve ser considerado **não executado**, nunca aprovado implicitamente.
+O teste em `tests/e2e/test_research_flow.py` usa SQLite, embeddings determinísticos e recuperação e geração fake. Ele cobre upload, criação assíncrona, execução do agente e consulta da resposta com fonte sem chamar Groq ou RabbitMQ.
+
+Até que haja uma execução manual registrada, o estado de todas as suítes deve ser considerado **não executado**, nunca aprovado implicitamente.
 
 A baseline de recuperação vetorial é opt-in porque carrega o modelo local configurado e pode baixá-lo na primeira execução. Para avaliá-la manualmente:
 
@@ -250,6 +275,19 @@ uv run pytest -m evaluation tests/evaluation
 ```
 
 O corpus inicial em português verifica se o trecho esperado aparece entre os dois primeiros resultados. Essa avaliação também não faz parte da CI e não foi executada automaticamente.
+
+## Limitações conhecidas
+
+- A PoC atende um único usuário local e não possui autenticação, autorização ou isolamento entre usuários.
+- Apenas arquivos TXT e Markdown em UTF-8 são aceitos; PDF e outros formatos não fazem parte do MVP.
+- O acompanhamento usa polling. SSE, WebSocket e notificações não foram implementados.
+- O plano gratuito e os limites de requisição do Groq podem causar retries ou indisponibilidade temporária.
+- O primeiro upload pode demorar enquanto o modelo local de embeddings é baixado e carregado.
+- A criação confirma a tarefa no PostgreSQL antes de publicá-la. Não há transactional outbox nem recuperação automática para uma publicação perdida.
+- A fila de dead-letter exige inspeção e tratamento manual pelo painel do RabbitMQ.
+- A interface textual é funcional, mas a direção visual em pixel art permanece secundária.
+- Langfuse, métricas operacionais, deploy de produção e estratégia de backup não foram implementados.
+- As suítes automatizadas estão presentes, mas nenhum resultado de execução é afirmado neste README.
 
 ## Política de trabalho
 
@@ -273,7 +311,7 @@ O corpus inicial em português verifica se o trecho esperado aparece entre os do
 7. Interface para upload, pergunta, polling, fontes e histórico.
 8. Cobertura automatizada não executada e documentação final.
 
-SSE, Langfuse, Celery/RabbitMQ e pixel art entram depois do fluxo vertical, desde que não comprometam a entrega do MVP.
+Celery e RabbitMQ já integram o fluxo vertical. SSE, Langfuse e pixel art permanecem evoluções secundárias.
 
 ## Escopo da primeira PoC
 
