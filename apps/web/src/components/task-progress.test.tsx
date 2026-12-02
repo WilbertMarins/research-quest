@@ -76,4 +76,73 @@ describe("TaskProgress", () => {
     ).toBeVisible();
     expect(getTask).not.toHaveBeenCalled();
   });
+
+  it("distingue uma nova tentativa enquanto mantém o polling ativo", () => {
+    vi.useFakeTimers();
+    const retryingTask: TaskResponse = {
+      ...queuedTask,
+      status: "retrying",
+      attempt_count: 2,
+      updated_at: "2026-12-01T12:01:30Z",
+    };
+
+    render(<TaskProgress task={retryingTask} onUpdated={vi.fn()} />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Tentando novamente");
+    expect(screen.getByText(/continua em segundo plano/)).toBeVisible();
+  });
+
+  it.each([
+    ["running", "Pesquisando"],
+    ["waiting_for_tool", "Consultando fontes"],
+  ] as const)("apresenta o estado ativo %s", (status, label) => {
+    vi.useFakeTimers();
+
+    render(
+      <TaskProgress
+        task={{ ...queuedTask, status }}
+        onUpdated={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(label);
+  });
+
+  it("apresenta a mensagem pública de uma falha terminal", () => {
+    const failedTask: TaskResponse = {
+      ...queuedTask,
+      status: "failed",
+      error_code: "model_unavailable",
+      error_message: "O provedor de respostas está temporariamente indisponível.",
+      attempt_count: 3,
+      finished_at: "2026-12-01T12:03:00Z",
+    };
+
+    render(<TaskProgress task={failedTask} onUpdated={vi.fn()} />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Falhou");
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "O provedor de respostas está temporariamente indisponível.",
+    );
+    expect(getTask).not.toHaveBeenCalled();
+  });
+
+  it("informa quando as fontes não sustentam uma resposta conclusiva", () => {
+    const insufficientTask: TaskResponse = {
+      ...completedTask,
+      result: {
+        answer:
+          "Não há evidências suficientes nos documentos enviados para responder.",
+        sources: [],
+        insufficient_evidence: true,
+      },
+    };
+
+    render(<TaskProgress task={insufficientTask} onUpdated={vi.fn()} />);
+
+    expect(
+      screen.getByText(/não contêm evidências suficientes/i),
+    ).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Fontes" })).toBeNull();
+  });
 });
