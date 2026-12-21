@@ -55,7 +55,9 @@ def create_celery_app(settings: Settings | None = None) -> Celery:
     app.conf.update(
         accept_content=["json"],
         broker_connection_retry_on_startup=True,
+        control_queue_exclusive=True,
         enable_utc=True,
+        event_queue_exclusive=True,
         result_backend=None,
         task_acks_late=True,
         task_default_exchange=TASK_QUEUE,

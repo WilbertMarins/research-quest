@@ -56,6 +56,8 @@ def test_celery_app_uses_rabbitmq_and_safe_serializers() -> None:
     assert app.conf.result_backend is None
     assert app.conf.task_acks_late is True
     assert app.conf.worker_prefetch_multiplier == 1
+    assert app.conf.control_queue_exclusive is True
+    assert app.conf.event_queue_exclusive is True
     queue = app.amqp.queues[TASK_QUEUE]
     assert queue.queue_arguments == {
         "x-dead-letter-exchange": DEAD_LETTER_EXCHANGE,
