@@ -291,6 +291,74 @@ h1 {
   line-height: 1.6;
 }
 
+.processing-stage {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  min-height: 7rem;
+  padding: 0.75rem 1rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--background) 72%, transparent);
+}
+
+.processing-stage p {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.processing-sticker {
+  position: relative;
+  flex: 0 0 6rem;
+  width: 6rem;
+  height: 5.5rem;
+  overflow: hidden;
+  border-radius: 0.65rem;
+}
+
+.processing-sticker-image {
+  width: 100%;
+  height: 100%;
+  background-image: url("/research-quest-processing-stickers.png");
+  background-size: 300% 200%;
+  background-repeat: no-repeat;
+  transform: scale(1.12);
+  transform-origin: center;
+}
+
+.sticker-receive .processing-sticker-image { background-position: 0 0; }
+.sticker-chunk .processing-sticker-image { background-position: 50% 0; }
+.sticker-search .processing-sticker-image { background-position: 0 100%; }
+.sticker-think .processing-sticker-image { background-position: 50% 100%; }
+.sticker-answer .processing-sticker-image { background-position: 100% 100%; }
+
+.processing-sticker:not(.sticker-answer):not(.sticker-think) .processing-sticker-image {
+  animation: sticker-bob 1.8s ease-in-out infinite;
+}
+
+.processing-sticker-dot {
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0.55rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: sticker-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes sticker-bob {
+  0%, 100% { transform: scale(1.12) translateY(0); }
+  50% { transform: scale(1.12) translateY(-0.2rem); }
+}
+
+@keyframes sticker-pulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
 .task-question,
 .task-waiting {
   color: var(--muted);
@@ -407,5 +475,10 @@ li span {
   *::before,
   *::after {
     scroll-behavior: auto !important;
+  }
+
+  .processing-sticker-image,
+  .processing-sticker-dot {
+    animation: none;
   }
 }

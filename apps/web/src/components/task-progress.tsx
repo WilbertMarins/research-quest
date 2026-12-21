@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { ApiClientError, getTask } from "../lib/api";
 import type { TaskResponse, TaskStatus } from "../lib/api";
+import ProcessingSticker from "./processing-sticker";
 import { taskStatusLabels } from "./task-status";
 
 const POLL_INTERVAL_MS = 1_500;
@@ -69,6 +70,17 @@ export default function TaskProgress({ task, onUpdated }: TaskProgressProps) {
       </div>
 
       <p className="task-question">{task.question}</p>
+
+      <div className="processing-stage" aria-label={`Etapa: ${taskStatusLabels[task.status]}`}>
+        <ProcessingSticker status={task.status} />
+        <p>
+          {task.status === "completed"
+            ? "Pesquisa concluída"
+            : task.status === "failed"
+              ? "A pesquisa não pôde ser concluída"
+              : taskStatusLabels[task.status]}
+        </p>
+      </div>
 
       {pollError ? <p role="alert">{pollError}</p> : null}
 

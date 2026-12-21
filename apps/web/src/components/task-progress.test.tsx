@@ -92,6 +92,13 @@ describe("TaskProgress", () => {
     expect(screen.getByText(/continua em segundo plano/)).toBeVisible();
   });
 
+  it("apresenta a etapa visual do processamento", () => {
+    render(<TaskProgress task={queuedTask} onUpdated={vi.fn()} />);
+
+    expect(screen.getByLabelText("Etapa: Na fila")).toBeVisible();
+    expect(screen.getByText("Na fila")).toBeVisible();
+  });
+
   it.each([
     ["running", "Pesquisando"],
     ["waiting_for_tool", "Consultando fontes"],
